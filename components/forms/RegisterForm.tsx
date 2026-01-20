@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -35,6 +36,7 @@ type RegisterFormData = z.infer<typeof registerSchema>;
 
 export default function RegisterForm() {
   const router = useRouter();
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const {
     register,
     handleSubmit,
@@ -46,6 +48,7 @@ export default function RegisterForm() {
   });
 
   const onSubmit = async (data: RegisterFormData) => {
+    setSubmitError(null);
     try {
       const response = await fetch(`${API_BASE_URL}/api/v1/auth/register`, {
         method: "POST",
@@ -74,6 +77,14 @@ export default function RegisterForm() {
       // Redirect to success page after successful registration
       router.push("/signup-success");
     } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "Unable to register";
+      const friendlyMessage = message
+        .toLowerCase()
+        .includes("duplicate email")
+        ? "Email already registered. Please log in."
+        : message;
+      setSubmitError(friendlyMessage);
       console.error("Registration error:", error);
     }
   };
@@ -111,6 +122,12 @@ export default function RegisterForm() {
         error={errors.confirmPassword?.message}
         {...register("confirmPassword")}
       />
+
+      {submitError && (
+        <p className="text-sm text-red-600" role="alert">
+          {submitError}
+        </p>
+      )}
 
       <div className="pt-2">
         <Button
