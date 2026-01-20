@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -22,6 +23,7 @@ type LoginFormData = z.infer<typeof loginSchema>;
 
 export default function LoginForm() {
   const router = useRouter();
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const {
     register,
     handleSubmit,
@@ -33,6 +35,7 @@ export default function LoginForm() {
   });
 
   const onSubmit = async (data: LoginFormData) => {
+    setSubmitError(null);
     try {
       const response = await fetch(`${API_BASE_URL}/api/v1/auth/login`, {
         method: "POST",
@@ -60,6 +63,9 @@ export default function LoginForm() {
       // Redirect to dashboard after successful login
       router.push("/auth/dashboard");
     } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "Unable to sign in";
+      setSubmitError(message);
       console.error("Login error:", error);
     }
   };
@@ -81,6 +87,12 @@ export default function LoginForm() {
         error={errors.password?.message}
         {...register("password")}
       />
+
+      {submitError && (
+        <p className="text-sm text-red-600" role="alert">
+          {submitError}
+        </p>
+      )}
 
       <div className="pt-2">
         <Button
