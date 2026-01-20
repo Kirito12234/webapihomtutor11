@@ -7,12 +7,15 @@ import { useRouter } from "next/navigation";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 
+const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3000";
+
 const registerSchema = z
   .object({
-    name: z
+    fullName: z
       .string()
-      .min(1, "Name is required")
-      .min(2, "Name must be at least 2 characters"),
+      .min(1, "Full name is required")
+      .min(2, "Full name must be at least 2 characters"),
     email: z
       .string()
       .min(1, "Email is required")
@@ -38,19 +41,38 @@ export default function RegisterForm() {
     formState: { errors, isSubmitting },
   } = useForm<RegisterFormData>({
     resolver: zodResolver(registerSchema),
+    mode: "onSubmit",
+    reValidateMode: "onChange",
   });
 
   const onSubmit = async (data: RegisterFormData) => {
     try {
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      console.log("Registration data:", {
-        name: data.name,
-        email: data.email,
-        password: data.password,
+      const response = await fetch(`${API_BASE_URL}/api/v1/auth/register`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          fullName: data.fullName,
+          email: data.email,
+          password: data.password,
+        }),
       });
-      // Redirect to dashboard after successful registration
-      router.push("/auth/dashboard");
+
+      const payload = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(
+          payload?.error || payload?.message || "Unable to register"
+        );
+      }
+
+      if (payload?.token) {
+        localStorage.setItem("auth_token", payload.token);
+      }
+
+      // Redirect to success page after successful registration
+      router.push("/signup-success");
     } catch (error) {
       console.error("Registration error:", error);
     }
@@ -62,8 +84,8 @@ export default function RegisterForm() {
         label="Full Name"
         type="text"
         placeholder="Enter your full name"
-        error={errors.name?.message}
-        {...register("name")}
+        error={errors.fullName?.message}
+        {...register("fullName")}
       />
 
       <Input
