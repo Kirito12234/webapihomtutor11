@@ -37,7 +37,10 @@ npm install
 npm run dev
 ```
 
-3. Open [http://localhost:3000](http://localhost:3000) in your browser
+3. Open [http://localhost:3001](http://localhost:3001) in your browser
+
+To connect the app to your backend, set `NEXT_PUBLIC_API_BASE_URL` to your API
+base URL (for example, `http://localhost:3000`).
 
 ## Project Structure
 
