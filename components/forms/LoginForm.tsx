@@ -7,11 +7,11 @@ import { useRouter } from "next/navigation";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 
+const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3000";
+
 const loginSchema = z.object({
-  email: z
-    .string()
-    .min(1, "Email is required")
-    .email("Please enter a valid email address"),
+  emailOrPhone: z.string().min(1, "Email or phone is required"),
   password: z
     .string()
     .min(1, "Password is required")
@@ -28,13 +28,35 @@ export default function LoginForm() {
     formState: { errors, isSubmitting },
   } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
+    mode: "onSubmit",
+    reValidateMode: "onChange",
   });
 
   const onSubmit = async (data: LoginFormData) => {
     try {
-      // Simulate API call (frontend only)
-      await new Promise((resolve) => setTimeout(resolve, 500));
-      console.log("Login data:", data);
+      const response = await fetch(`${API_BASE_URL}/api/v1/auth/login`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          emailOrPhone: data.emailOrPhone,
+          password: data.password,
+        }),
+      });
+
+      const payload = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(
+          payload?.error || payload?.message || "Unable to sign in"
+        );
+      }
+
+      if (payload?.token) {
+        localStorage.setItem("auth_token", payload.token);
+      }
+
       // Redirect to dashboard after successful login
       router.push("/auth/dashboard");
     } catch (error) {
@@ -45,11 +67,11 @@ export default function LoginForm() {
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
       <Input
-        label="Email Address"
-        type="email"
-        placeholder="Enter your email"
-        error={errors.email?.message}
-        {...register("email")}
+        label="Email or Phone"
+        type="text"
+        placeholder="Enter your email or phone"
+        error={errors.emailOrPhone?.message}
+        {...register("emailOrPhone")}
       />
 
       <Input
